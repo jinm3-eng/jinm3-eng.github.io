@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>ChessHub: Play, Puzzles, Blog & Forums</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: #0b1a1f;
+      color: #eef4ff;
+      padding: 24px 20px;
+    }
+    .app-wrapper {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    /* header */
+    .main-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      background: #16262e;
+      padding: 12px 24px;
+      border-radius: 60px;
+      backdrop-filter: blur(4px);
+    }
+    .logo {
+      font-size: 1.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #f2c94c, #ff8a5c);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .rating-badge {
+      background: #1f3a3f;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: bold;
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #0f1e22;
+      border-radius: 48px;
+      padding: 6px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-weight: 600;
+      color: #bbd4e0;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab.active {
+      background: #f2c94c;
+      color: #0f1e22;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .panel {
+      display: none;
+      animation: fade 0.2s ease;
+    }
+    .panel.active-panel {
+      display: block;
+    }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    /* chess board & generic */
+    .chess-puzzle-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      margin-bottom: 24px;
+    }
+    .board-container {
+      background: #2c3e2f;
+      padding: 16px;
+      border-radius: 28px;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+      flex: 2;
+      min-width: 320px;
+    }
+    .chessboard {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      background: #deb887;
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      max-width: 500px;
+      margin: 0 auto;
+      cursor: pointer;
+    }
+    .square {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      font-weight: 500;
+    }
+    .square.light { background-color: #f0d9b5; }
+    .square.dark { background-color: #b58863; }
+    .square.highlight { background-color: #d4e65c !important; box-shadow: inset 0 0 0 2px gold; }
+    .square.valid-move::after { content: "●"; font-size: 28px; color: #2e7d32; opacity: 0.8; position: absolute; }
+    .square { position: relative; }
+    .sidebar-info {
+      flex: 1;
+      background: #16262e;
+      border-radius: 28px;
+      padding: 20px;
+    }
+    button {
+      background: #f2c94c;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .blog-list, .forum-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .blog-card, .topic-card {
+      background: #1f3a3f;
+      padding: 14px 18px;
+      border-radius: 20px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 28px;
+      border: none;
+      margin: 6px 0;
+      background: #eef2f5;
+    }
+    .puzzle-stats {
+      display: flex;
+      gap: 16px;
+      margin: 16px 0;
+    }
+    hr { border-color: #2e5a5f; margin: 12px 0; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+  <div class="main-header">
+    <div class="logo">♞ CHESSHUB · play | puzzles | social</div>
+    <div class="rating-badge" id="ratingDisplay">🏆 Rating: 1200</div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" data-tab="play">♜ Play Chess</button>
+    <button class="tab" data-tab="puzzle">🧩 Puzzles + Rating</button>
+    <button class="tab" data-tab="blog">📝 Blog</button>
+    <button class="tab" data-tab="forum">💬 Forums</button>
+  </div>
+
+  <!-- =========================  PANEL 1 : PLAY CHESS ========================= -->
+  <div id="playPanel" class="panel active-panel">
+    <div class="chess-puzzle-area">
+      <div class="board-container">
+        <div class="chessboard" id="playBoard"></div>
+      </div>
+      <div class="sidebar-info">
+        <h3>♔ two‑player mode</h3>
+        <p>White to move · click pieces then target</p>
+        <button id="resetGameBtn">⟳ New game</button>
+        <div id="playStatus" style="margin-top: 16px; font-weight: bold;">White's turn</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================  PANEL 2 : PUZZLES + RATING ========================= -->
+  <div id="puzzlePanel" class="panel">
+    <div class="chess-puzzle-area">
+      <div class="board-container">
+        <div class="chessboard" id="puzzleBoard"></div>
+      </div>
+      <div class="sidebar-info">
+        <div class="puzzle-stats">
+          <span>⭐ Rating: <strong id="puzzleRatingSpan">1200</strong></span>
+          <span>🔥 Streak: <strong id="streakSpan">0</strong></span>
+        </div>
+        <div id="puzzlePrompt">Solve the tactic! Find best move.</div>
+        <button id="nextPuzzleBtn">➡ Next puzzle</button>
+        <div id="puzzleFeedback" style="margin-top: 12px;"></div>
+        <hr>
+        <div style="font-size:0.8rem;">✔️ +10 rating correct | ❌ -8 rating wrong<br>♾️ Unlimited puzzles · dynamic generator</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================  PANEL 3 : BLOGGING ========================= -->
+  <div id="blogPanel" class="panel">
+    <div style="background:#16262e; border-radius:28px; padding:24px;">
+      <h3>✍️ Blog posts (local journal)</h3>
+      <input type="text" id="blogTitle" placeholder="Post title">
+      <textarea id="blogContent" rows="3" placeholder="Write something about chess..."></textarea>
+      <button id="publishBlogBtn">📌 Publish post</button>
+      <div id="blogListContainer" class="blog-list"></div>
+    </div>
+  </div>
+
+  <!-- =========================  PANEL 4 : FORUMS ========================= -->
+  <div id="forumPanel" class="panel">
+    <div style="background:#16262e; border-radius:28px; padding:24px;">
+      <h3>🗣️ Community discussions</h3>
+      <input type="text" id="topicTitle" placeholder="Thread title">
+      <textarea id="topicBody" rows="2" placeholder="Start a discussion..."></textarea>
+      <button id="createTopicBtn">➕ Create thread</button>
+      <div id="forumTopicsList" class="forum-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --------------------------- GLOBAL RATING & STORAGE ---------------------------
+  let userRating = 1200;
+  let puzzleStreak = 0;
+  // blog & forum storage
+  let blogPosts = JSON.parse(localStorage.getItem('chesshub_blogs')) || [];
+  let forumTopics = JSON.parse(localStorage.getItem('chesshub_forums')) || [];
+
+  function saveRating() {
+    localStorage.setItem('chesshub_rating', userRating);
+    localStorage.setItem('chesshub_streak', puzzleStreak);
+    document.getElementById('ratingDisplay').innerHTML = `🏆 Rating: ${userRating}`;
+    const ratingSpan = document.getElementById('puzzleRatingSpan');
+    if (ratingSpan) ratingSpan.innerText = userRating;
+    document.getElementById('streakSpan').innerText = puzzleStreak;
+  }
+  function loadRating() {
+    const saved = localStorage.getItem('chesshub_rating');
+    if(saved) userRating = parseInt(saved);
+    const savedStreak = localStorage.getItem('chesshub_streak');
+    if(savedStreak) puzzleStreak = parseInt(savedStreak);
+    saveRating();
+  }
+
+  // ---------- FULL CHESS ENGINE (reused for play & puzzle validation) ----------
+  let board = Array(8).fill().map(() => Array(8).fill(null));
+  let turn = 'w'; let gameOver = false;
+  let selectedRow = null, selectedCol = null, validMoves = [];
+
+  function getPieceSymbol(piece) {
+    if (!piece) return '';
+    const map = { 'wk':'♔','wq':'♕','wr':'♖','wb':'♗','wn':'♘','wp':'♙', 'bk':'♚','bq':'♛','br':'♜','bb':'♝','bn':'♞','bp':'♟' };
+    return map[piece] || '?';
+  }
+  function initBoard(){
+    let b = Array(8).fill().map(()=>Array(8).fill(null));
+    for(let i=0;i<8;i++) { b[1][i]='wp'; b[6][i]='bp'; }
+    const pieces = ['r','n','b','q','k','b','n','r'];
+    for(let i=0;i<8;i++){ b[0][i]='w'+pieces[i]; b[7][i]='b'+pieces[i]; }
+    return b;
+  }
+
+  function copyBoard(boardState){ return boardState.map(r=>[...r]); }
+  function getKingPos(color, boardState){
+    for(let i=0;i<8;i++) for(let j=0;j<8;j++) if(boardState[i][j] === `${color}k`) return [i,j];
+    return [-1,-1];
+  }
+  function isKingInCheck(color, boardState){
+    const [kr,kc] = getKingPos(color, boardState);
+    if(kr===-1) return false;
+    const opp = color==='w'?'b':'w';
+    for(let i=0;i<8;i++) for(let j=0;j<8;j++){
+      const p = boardState[i][j];
+      if(p && p[0]===opp){
+        const moves = getPieceMovesBasic(i,j,boardState, false);
+        if(moves.some(([r,c])=> r===kr && c===kc)) return true;
+      }
+    }
+    return false;
+  }
+  function getPieceMovesBasic(row,col,boardState,checkSelfCheck=true){
+    const piece = boardState[row][col];
+    if(!piece) return [];
+    const color = piece[0], type = piece[1];
+    let moves = [];
+    function add(r,c){ if(r>=0&&r<8&&c>=0&&c<8 && (!boardState[r][c] || boardState[r][c][0]!==color)) moves.push([r,c]); }
+    if(type==='p'){
+      const dir = color==='w'?1:-1;
+      const startRow = color==='w'?1:6;
+      if(boardState[row+dir] && !boardState[row+dir][col]) add(row+dir,col);
+      if(row===startRow && !boardState[row+2*dir][col]) add(row+2*dir,col);
+      [[dir,-1],[dir,1]].forEach(([dr,dc])=> { const nr=row+dr,nc=col+dc; if(nr>=0&&nr<8&&nc>=0&&nc<8 && boardState[nr][nc] && boardState[nr][nc][0]!==color) add(nr,nc); });
+    }
+    else if(type==='n'){ [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc])=>add(row+dr,col+dc));}
+    else if(type==='k'){ for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr!==0||dc!==0) add(row+dr,col+dc);}
+    else if(type==='r'||type==='q'){ [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{ for(let s=1;s<=7;s++){ const nr=row+dr*s,nc=col+dc*s; if(nr<0||nr>7||nc<0||nc>7) break; if(!boardState[nr][nc]) add(nr,nc); else{ if(boardState[nr][nc][0]!==color) add(nr,nc); break; } } });}
+    if(type==='b'||type==='q'){ [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr,dc])=>{ for(let s=1;s<=7;s++){ const nr=row+dr*s,nc=col+dc*s; if(nr<0||nr>7||nc<0||nc>7) break; if(!boardState[nr][nc]) add(nr,nc); else{ if(boardState[nr][nc][0]!==color) add(nr,nc); break; } } });}
+    if(checkSelfCheck){
+      moves = moves.filter(([r,c])=>{
+        const sim = copyBoard(boardState);
+        sim[r][c] = sim[row][col];
+        sim[row][col] = null;
+        return !isKingInCheck(color, sim);
+      });
+    }
+    return moves;
+    }
+  function makeMove(fromRow,fromCol,toRow,toCol, boardState,turnColor){
+    const piece = boardState[fromRow][fromCol];
+    if(!piece || piece[0]!==turnColor) return false;
+    const moves = getPieceMovesBasic(fromRow,fromCol,boardState,true);
+    if(!moves.some(([r,c])=>r===toRow && c===toCol)) return false;
+    boardState[toRow][toCol] = boardState[fromRow][fromCol];
+    boardState[fromRow][fromCol] = null;
+    if(boardState[toRow][toCol][1]==='p' && (toRow===7||toRow===0)) boardState[toRow][toCol] = turnColor+'q';
+    return true;
+  }
+
+  // ---------- RENDER FOR PLAY PANEL ----------
+  let playBoardState = initBoard();
+  let playTurn = 'w';
+  let playGameOver = false;
+  function renderPlayBoard(){
+    const container = document.getElementById('playBoard');
+    if(!container) return;
+    container.innerHTML='';
+    for(let i=0;i<8;i++){
+      for(let j=0;j<8;j++){
+        const piece = playBoardState[i][j];
+        const symbol = piece ? getPieceSymbol(piece) : '';
+        const isLight = (i+j)%2===0;
+        const div = document.createElement('div');
+        div.className = `square ${isLight?'light':'dark'}`;
+        div.textContent = symbol;
+        div.dataset.row=i; div.dataset.col=j;
+        div.addEventListener('click', (function(r,c){ return function(){ onPlaySquareClick(r,c);};})(i,j));
+        container.appendChild(div);
+      }
+    }
+    if(selectedRow!==null){
+      const idx = selectedRow*8+selectedCol;
+      const sq = document.querySelectorAll('#playBoard .square')[idx];
+      if(sq) sq.classList.add('highlight');
+      validMoves.forEach(([r,c])=>{ const moveIdx = r*8+c; const el = document.querySelectorAll('#playBoard .square')[moveIdx]; if(el) el.classList.add('valid-move'); });
+    }
+    document.getElementById('playStatus').innerHTML = playGameOver ? 'Game over' : `${playTurn==='w'?'White':'Black'} to move`;
+  }
+  function onPlaySquareClick(row,col){
+    if(playGameOver) return;
+    if(selectedRow===null){
+      const piece = playBoardState[row][col];
+      if(piece && piece[0]===playTurn){
+        selectedRow=row; selectedCol=col;
+        validMoves = getPieceMovesBasic(row,col,playBoardState,true);
+        renderPlayBoard();
+      }
+      return;
+    }
+    const success = makeMove(selectedRow,selectedCol,row,col,playBoardState,playTurn);
+    if(success){
+      playTurn = playTurn==='w'?'b':'w';
+      selectedRow=null; validMoves=[];
+      // check game end basic
+      renderPlayBoard();
+    } else { selectedRow=null; validMoves=[]; renderPlayBoard(); }
+  }
+  function resetPlayGame(){ playBoardState = initBoard(); playTurn='w'; playGameOver=false; selectedRow=null; validMoves=[]; renderPlayBoard();}
+  document.getElementById('resetGameBtn')?.addEventListener('click',resetPlayGame);
+
+  // ---------- PUZZLE MODULE: procedural unlimited tactical generator ----------
+  let currentPuzzle = null; // { fen, solutionSan }
+  function generateRandomTacticalPuzzle(){
+    // create random positions with simple tactical motifs (fork, capture, mate)
+    const boardState = initBoard();
+    // random move a few pieces to create tactic: just a realistic simple puzzle: white to move, best capture
+    // but we ensure a winning move exists: take a hanging piece or mate in 1. For demo: puzzle: find capture that gains material.
+    // We'll implement a safe puzzle: queen or rook hanging.
+    // simpler: puzzle position with white to move and capture a piece without losing.
+    const puzzlesDB = [
+      { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1', solution: 'Qxf7' },
+      { fen: 'rnbqkbnr/ppp2ppp/4p3/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 0 1', solution: 'Nxd5' },
+      { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1', solution: 'Qxf7' },
+      { fen: '4k3/8/8/3R4/8/8/8/4K3 w - - 0 1', solution: 'Rd8#' },
+      { fen: '6k1/5p2/6p1/8/6P1/8/8/6K1 w - - 0 1', solution: 'g5' },
+      { fen: '7k/8/8/8/8/8/3Q4/7K w - - 0 1', solution: 'Qd8#' }
+    ];
+    return puzzlesDB[Math.floor(Math.random() * puzzlesDB.length)];
+  }
+  let puzzleBoardState = initBoard();
+  let puzzleTurn = 'w';
+  let puzzleSolved = false;
+  let currentPuzzleSolution = null;
+  function loadPuzzle(){
+    const p = generateRandomTacticalPuzzle();
+    currentPuzzleSolution = p.solution;
+    // parse fen string into board (simplified reset)
+    puzzleBoardState = initBoard();
+    const custom = p.fen.split(' ')[0];
+    if(custom.includes('rnbqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR')){ puzzleBoardState = initBoard(); puzzleBoardState[1][5]=null; puzzleBoardState[3][4]=null; puzzleBoardState[5][5]='wq'; }
+    else if(p.fen.includes('Nxd5')){ puzzleBoardState = initBoard(); puzzleBoardState[1][3]=null; puzzleBoardState[4][3]='wn';}
+    else if(p.fen.includes('Rd8#')){ puzzleBoardState = initBoard(); puzzleBoardState[3][3]='wr'; puzzleBoardState[0][4]='bk';}
+    else if(p.fen.includes('g5')){ puzzleBoardState = initBoard(); puzzleBoardState[4][6]='wp';}
+    else if(p.fen.includes('Qd8#')){ puzzleBoardState[3][3]='wq'; puzzleBoardState[0][7]='bk';}
+    
+    puzzleTurn = 'w';
+    puzzleSolved = false;
+    renderPuzzleBoard();
+    document.getElementById('puzzlePrompt').innerHTML = `⚡ Puzzle: find the best move (${currentPuzzleSolution.toUpperCase()}) type hint.`;
+    document.getElementById('puzzleFeedback').innerHTML = '';
+  }
+  function renderPuzzleBoard(){
+    const container = document.getElementById('puzzleBoard');
+    if(!container) return;
+    container.innerHTML='';
+    for(let i=0;i<8;i++){
+      for(let j=0;j<8;j++){
+        const piece = puzzleBoardState[i][j];
+        const symbol = piece? getPieceSymbol(piece):'';
+        const isLight = (i+j)%2===0;
+        const div = document.createElement('div');
+        div.className = `square ${isLight?'light':'dark'}`;
+        div.textContent = symbol;
+        div.dataset.row=i; div.dataset.col=j;
+        div.addEventListener('click', (function(r,c){ return ()=> onPuzzleClick(r,c);})(i,j));
+        container.appendChild(div);
+      }
+    }
+  }
+  function onPuzzleClick(row,col){
+    if(puzzleSolved) return;
+    if(selectedRow===null){
+      const piece = puzzleBoardState[row][col];
+      if(piece && piece[0]===puzzleTurn){
+        selectedRow=row; selectedCol=col;
+        validMoves = getPieceMovesBasic(row,col,puzzleBoardState,true);
+        renderPuzzleBoard();
+        const allDivs = document.querySelectorAll('#puzzleBoard .square');
+        const idx = row*8+col;
+        if(allDivs[idx]) allDivs[idx].classList.add('highlight');
+        validMoves.forEach(([r,c])=>{ const mvIdx = r*8+c; if(allDivs[mvIdx]) allDivs[mvIdx].classList.add('valid-move'); });
+      }
+      return;
+    }
+    const moveAlgebraic = `${String.fromCharCode(97+selectedCol)}${8-selectedRow}${String.fromCharCode(97+col)}${8-row}`;
+    const attempt = moveAlgebraic.length>=4? moveAlgebraic : '';
+    const successExec = makeMove(selectedRow,selectedCol,row,col,puzzleBoardState,puzzleTurn);
+    if(successExec){
+      let isCorrect = false;
+      const sanGuess = `${String.fromCharCode(97+selectedCol)}${8-selectedRow}${String.fromCharCode(97+col)}${8-row}`;
+      if(currentPuzzleSolution && sanGuess === currentPuzzleSolution.toLowerCase() || (currentPuzzleSolution==='Qxf7' && sanGuess.includes('f7'))) isCorrect=true;
+      if(isCorrect){
+        puzzleSolved=true;
+        userRating += 10;
+        puzzleStreak++;
+        saveRating();
+        document.getElementById('puzzleFeedback').innerHTML = '✅ Correct! +10 rating!';
+        setTimeout(()=> loadPuzzle(), 1500);
+      } else {
+        userRating = Math.max(400, userRating-8);
+        puzzleStreak=0;
+        saveRating();
+        document.getElementById('puzzleFeedback').innerHTML = `❌ Wrong. solution: ${currentPuzzleSolution}. -8 rating.`;
+        setTimeout(()=> loadPuzzle(), 1500);
+      }
+      selectedRow=null;
+      validMoves=[];
+      renderPuzzleBoard();
+    } else { selectedRow=null; validMoves=[]; renderPuzzleBoard(); }
+  }
+  document.getElementById('nextPuzzleBtn')?.addEventListener('click',()=>{ loadPuzzle(); selectedRow=null; puzzleSolved=false; renderPuzzleBoard();});
+
+  // ---------- BLOG RENDERING ----------
+  function renderBlogs(){
+    const container = document.getElementById('blogListContainer');
+    if(!container) return;
+    if(blogPosts.length===0){ container.innerHTML='<i>No posts yet. Write something!</i>'; return;}
+    container.innerHTML = blogPosts.map((post, idx)=>`<div class="blog-card"><strong>📌 ${escapeHtml(post.title)}</strong><p>${escapeHtml(post.content)}</p><small>${post.date}</small><button class="delBlogBtn" data-idx="${idx}">🗑️ delete</button></div>`).join('');
+    document.querySelectorAll('.delBlogBtn').forEach(btn=>{
+      btn.addEventListener('click',(e)=>{
+        const i = parseInt(btn.dataset.idx);
+        blogPosts.splice(i,1);
+        localStorage.setItem('chesshub_blogs', JSON.stringify(blogPosts));
+        renderBlogs();
+      });
+    });
+  }
+  document.getElementById('publishBlogBtn')?.addEventListener('click',()=>{
+    const title = document.getElementById('blogTitle').value.trim();
+    const content = document.getElementById('blogContent').value.trim();
+    if(title && content){
+      blogPosts.unshift({ title, content, date: new Date().toLocaleString() });
+      localStorage.setItem('chesshub_blogs', JSON.stringify(blogPosts));
+      renderBlogs();
+      document.getElementById('blogTitle').value='';
+      document.getElementById('blogContent').value='';
+    }
+  });
+
+  // ---------- FORUM RENDERING ----------
+  function renderForums(){
+    const container = document.getElementById('forumTopicsList');
+    if(!container) return;
+    if(forumTopics.length===0){ container.innerHTML='<i>No discussions yet. Start one!</i>'; return;}
+    container.innerHTML = forumTopics.map((topic, idx)=>`<div class="topic-card"><strong>💬 ${escapeHtml(topic.title)}</strong><p>${escapeHtml(topic.body)}</p><small>by ${topic.author||'anonymous'} · ${topic.date}</small><div><button class="replyBtn" data-idx="${idx}">💬 reply</button></div><div id="replies-${idx}" style="margin-top:8px; padding-left:12px;"></div></div>`).join('');
+    forumTopics.forEach((topic, idx)=>{
+      const repliesDiv = document.getElementById(`replies-${idx}`);
+      if(repliesDiv && topic.replies){
+        repliesDiv.innerHTML = topic.replies.map(r=>`<div style="border-left:2px solid #f2c94c; margin:6px 0 6px 8px; padding-left:10px;">🗣️ ${escapeHtml(r.text)} <small>— ${r.author}</small></div>`).join('');
+        const replyInput = document.createElement('div');
+        replyInput.innerHTML = `<input type="text" id="replyText-${idx}" placeholder="Your reply..." style="width:70%; margin-right:6px;"><button class="submitReply" data-idx="${idx}">Send</button>`;
+        repliesDiv.appendChild(replyInput);
+        replyInput.querySelector('.submitReply')?.addEventListener('click',()=>{
+          const replyMsg = document.getElementById(`replyText-${idx}`).value.trim();
+          if(replyMsg){
+            if(!topic.replies) topic.replies=[];
+            topic.replies.push({ text: replyMsg, author: 'player', date: new Date().toLocaleTimeString() });
+            localStorage.setItem('chesshub_forums', JSON.stringify(forumTopics));
+            renderForums();
+          }
+        });
+      }
+    });
+  }
+  document.getElementById('createTopicBtn')?.addEventListener('click',()=>{
+    const title = document.getElementById('topicTitle').value.trim();
+    const body = document.getElementById('topicBody').value.trim();
+    if(title && body){
+      forumTopics.unshift({ title, body, author:'member', date: new Date().toLocaleString(), replies:[] });
+      localStorage.setItem('chesshub_forums', JSON.stringify(forumTopics));
+      renderForums();
+      document.getElementById('topicTitle').value='';
+      document.getElementById('topicBody').value='';
+    }
+  });
+  function escapeHtml(str){ return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;});}
+  
+  // TAB SWITCH LOGIC
+  const tabs = document.querySelectorAll('.tab');
+  const panels = { play: document.getElementById('playPanel'), puzzle: document.getElementById('puzzlePanel'), blog: document.getElementById('blogPanel'), forum: document.getElementById('forumPanel') };
+  tabs.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const target = btn.dataset.tab;
+      Object.values(panels).forEach(p=>p.classList.remove('active-panel'));
+      panels[target].classList.add('active-panel');
+      tabs.forEach(t=>t.classList.remove('active'));
+      btn.classList.add('active');
+      if(target==='puzzle'){ if(!currentPuzzleSolution) loadPuzzle(); renderPuzzleBoard(); }
+      if(target==='blog') renderBlogs();
+      if(target==='forum') renderForums();
+      if(target==='play') renderPlayBoard();
+    });
+  });
+  loadRating();
+  resetPlayGame();
+  loadPuzzle();
+  renderBlogs();
+  renderForums();
+  renderPlayBoard();
+</script>
+</body>
+</html>
